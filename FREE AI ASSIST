@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Free AI Assist</title>
+
+<style>
+body {
+  background:#020617;
+  color:white;
+  font-family:Arial;
+}
+
+.container {
+  max-width:650px;
+  margin:20px auto;
+  background:#0f172a;
+  padding:20px;
+  border-radius:12px;
+}
+
+h1 { text-align:center; color:#38bdf8; }
+
+input, textarea, button, select {
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:6px;
+  border:none;
+}
+
+button {
+  background:#38bdf8;
+  font-weight:bold;
+  cursor:pointer;
+}
+
+button:hover { background:#0ea5e9; }
+
+.secondary {
+  background:#334155;
+  color:white;
+}
+
+img {
+  width:100%;
+  margin-top:10px;
+  display:none;
+  border-radius:6px;
+}
+
+.chat {
+  background:#020617;
+  padding:10px;
+  border-radius:6px;
+  margin-top:10px;
+  max-height:200px;
+  overflow:auto;
+}
+
+.message {
+  margin-bottom:6px;
+}
+
+.settings {
+  margin-top:10px;
+  background:#020617;
+  padding:10px;
+  border-radius:6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="auth">
+  <h1>Free AI Assist</h1>
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="register()">Register</button>
+  <button class="secondary" onclick="login()">Login</button>
+</div>
+
+<div class="container" id="app" style="display:none">
+  <h1>Free AI Assist</h1>
+
+  <select id="lang">
+    <option value="en">English</option>
+    <option value="ar">العربية</option>
+    <option value="fr">Français</option>
+    <option value="es">Español</option>
+  </select>
+
+  <input type="file" id="imageInput" accept="image/*">
+  <img id="preview">
+
+  <textarea id="question" placeholder="Ask something..."></textarea>
+
+  <button onclick="send()">Send</button>
+  <button class="secondary" onclick="voice()">🎤 Voice</button>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="settings">
+    <button onclick="clearChat()">🗑️ Delete Messages</button>
+    <button class="secondary" onclick="restoreChat()">🔄 Restore Messages</button>
+    <button style="background:#ef4444" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<script>
+let currentUser = null;
+let backupChat = null;
+
+// -------- AUTH --------
+function register() {
+  const u = username.value;
+  const p = password.value;
+  if (!u || !p) return alert("Fill all fields");
+  if (localStorage.getItem("user_"+u)) return alert("User exists");
+  localStorage.setItem("user_"+u, JSON.stringify({password:p, chat:[]}));
+  alert("Registered successfully");
+}
+
+function login() {
+  const u = username.value;
+  const p = password.value;
+  const data = JSON.parse(localStorage.getItem("user_"+u));
+  if (!data || data.password !== p) return alert("Wrong login");
+  currentUser = u;
+  auth.style.display="none";
+  app.style.display="block";
+  loadChat();
+}
+
+function logout() {
+  currentUser=null;
+  app.style.display="none";
+  auth.style.display="block";
+}
+
+// -------- CHAT --------
+function send() {
+  const q = question.value;
+  if (!q) return;
+  addMessage("You", q);
+  setTimeout(()=>{
+    addMessage("AI","This is a demo AI response for students and traders.");
+  },800);
+  question.value="";
+}
+
+function addMessage(sender,text) {
+  const chatBox = document.getElementById("chat");
+  chatBox.innerHTML += `<div class="message"><b>${sender}:</b> ${text}</div>`;
+  saveChat();
+}
+
+function saveChat() {
+  const data = JSON.parse(localStorage.getItem("user_"+currentUser));
+  data.chat = chat.innerHTML;
+  localStorage.setItem("user_"+currentUser, JSON.stringify(data));
+}
+
+function loadChat() {
+  const data = JSON.parse(localStorage.getItem("user_"+currentUser));
+  chat.innerHTML = data.chat || "";
+}
+
+// -------- SETTINGS --------
+function clearChat() {
+  backupChat = chat.innerHTML;
+  chat.innerHTML="";
+  saveChat();
+}
+
+function restoreChat() {
+  if (!backupChat) return alert("No backup");
+  chat.innerHTML = backupChat;
+  saveChat();
+}
+
+// -------- VOICE --------
+function voice() {
+  if (!('webkitSpeechRecognition' in window)) {
+    alert("Voice not supported");
+    return;
+  }
+  const rec = new webkitSpeechRecognition();
+  rec.start();
+  rec.onresult = e => {
+    question.value = e.results[0][0].transcript;
+  };
+}
+
+// -------- IMAGE PREVIEW --------
+imageInput.onchange = () => {
+  const r = new FileReader();
+  r.onload = () => {
+    preview.src = r.result;
+    preview.style.display="block";
+  };
+  r.readAsDataURL(imageInput.files[0]);
+};
+</script>
+
+</body>
+</html>
